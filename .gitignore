@@ -1,0 +1,19 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.swp
+
+# Dependencias / entornos (para cuando se construya el sistema)
+node_modules/
+.env
+.env.local
+venv/
+__pycache__/
+
+# Temporales
+*.log
+*.tmp
