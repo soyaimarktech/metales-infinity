@@ -20,8 +20,17 @@ El negocio está **frenado porque todo depende de Gael**: produce al 33% de su c
 ## Metodología (3 pilares)
 1. 🧠 Mentalidad Empresarial · 2. 🤖 Tecnología & IA · 3. 📈 Crecimiento Medible.
 
+## Prioridad (IMPORTANTE)
+- **Primero lo crítico:** quitarle tiempo a Gael, dar orden y automatizar. Esa es la Fase 1.
+- **Fiscal (SAT):** contemplado pero **NO prioritario**. Avanza en paralelo, sin urgencia. **No bloquea el mercado nacional** (80% del negocio). Solo es prerrequisito para la venta formal a EE.UU.
+- **EE.UU.:** **fase futura / opcional**, cuando Gael lo decida, con el orden **SAT → pasarela formal → logística/marketing USA**. Fuera del alcance de los primeros 90 días.
+- No enmarcar lo fiscal como "freno #1" ni como cimiento obligatorio del arranque.
+
+## Documento oficial (fuente de verdad)
+- `entregables/Diagnostico-Estrategico-Metales-Infinity-v3.pdf` es la versión vigente del diagnóstico y propuesta. Alinear cualquier material nuevo a ese documento.
+
 ## Restricción a considerar
-- El negocio **no está dado de alta en Hacienda**; hoy envía a EE.UU. como "regalo". Cualquier plan de cobro internacional o escalamiento debe considerar la ruta de **formalización fiscal** (Fase 3, con contador aliado).
+- El negocio **no está dado de alta en Hacienda**; hoy envía a EE.UU. como "regalo". Se aborda solo cuando se active EE.UU. (fase futura, con contador aliado), sin frenar lo nacional.
 
 ## Estilo de la documentación
 - En español, tono claro y directo, orientado a negocio (evitar tecnicismos innecesarios en docs cliente-facing).
