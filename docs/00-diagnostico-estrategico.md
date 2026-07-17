@@ -35,16 +35,18 @@
 - Segmentos claros sin explotar por separado: ganaderos (fierros), talabarterías, botas/cinturones/piel, panaderías (sellos), restaurantes (sellos para carne en acero inox).
 - Diferenciadores reales pero invisibles: calidad de corte, soldadura cara/de alta calidad, variedad (6 tipos de abecedario/número).
 
-## 3. 🚩 Techo de cristal (fiscal)
-Para EE.UU. envía todo como "regalo" porque **no está dado de alta en Hacienda** y no puede comprobar facturas → aduana detiene paquetes. **No hay marca internacional sin formalización fiscal.** Freno #1 de la visión a 3 años.
+## 3. Tema fiscal (contemplado, NO prioritario)
+Para EE.UU. envía todo como "regalo" porque **no está dado de alta en Hacienda** y no puede comprobar facturas → aduana detiene paquetes. **Importante:** esto **no bloquea el mercado nacional** (80% del negocio). Se avanza **en paralelo y sin urgencia**, y solo es prerrequisito si/cuando se active la venta formal a EE.UU. (fase futura). No es el primer paso.
 
 ## 4. Prioridades (impacto vs. esfuerzo)
-1. 🔥 Liberar a Gael del chat → asistente IA + catálogo + pago automático.
-2. 📒 Sistema de pedidos y seguimiento (CRM).
+1. 🔥 Liberar a Gael del chat → WhatsApp App + catálogo + pago/anticipo.
+2. 📒 Sistema de pedidos y seguimiento (CRM) + orquestación (n8n) que conecte todo.
 3. 🎯 Reactivar publicidad segmentada por nicho → llenar capacidad ociosa.
 4. ♻️ Máquina de recompra (pines cada 15 días, sellos mensual).
 5. ✨ Marca e identidad (narrativa del diferenciador).
-6. 🌎 Ruta de formalización fiscal para EE.UU.
+6. 🌎 *(Fase futura, opcional)* Ruta de formalización fiscal → EE.UU., con el orden **SAT → pasarela formal → USA**.
+
+> **Documento oficial completo:** `entregables/Diagnostico-Estrategico-Metales-Infinity-v3.pdf`.
 
 ## 5. Datos operativos adicionales
 - Tiempos de Gael: ~2 h mañana + 2 h tarde (producción/empaque), logística ~1.5 h, ventas ~6 h.

@@ -1,184 +1,185 @@
 # FASE 1 — Detalle técnico
-## Asistente IA + Catálogo digital + Pago automático + Mini-CRM
-### Metales Infinity · Documento operativo (interno AImarktech + guía de implementación)
+## Sistema de ventas: WhatsApp + Catálogo + Pago + CRM (con capa de orquestación)
+### Metales Infinity · Documento operativo (interno Aimarktech + guía de implementación)
 
-> **Objetivo de la fase:** que Metales Infinity atienda, cotice, cobre y dé seguimiento **sin que Gael tenga que estar en el chat**. Meta medible: recuperar **3–4 horas al día** y capturar el 100% de los prospectos en un sistema (adiós libreta).
+> **Objetivo de la fase:** que Metales Infinity **atienda, cotice, cobre y dé seguimiento sin que Gael tenga que estar en el chat**. Meta medible: bajar de **6 h/día → ≤ 2 h/día** y capturar el **100% de los prospectos** en un sistema (adiós libreta).
+>
+> **Fuente de verdad del proyecto:** `entregables/Diagnostico-Estrategico-Metales-Infinity-v3.pdf`. Este documento es el detalle técnico de ejecución de la Fase 1 alineado a esa versión.
 
 ---
 
-## 0. Punto de partida (lo que hay hoy)
+## 0. Prioridad y alcance (importante)
+
+- **Lo crítico primero:** quitarle tiempo a Gael, dar orden y automatizar lo automatizable. Eso es esta Fase 1.
+- **Lo fiscal (SAT) va en paralelo y SIN urgencia:** no bloquea el mercado nacional. Solo es prerrequisito si/ cuando se active la venta formal a EE.UU.
+- **EE.UU. es fase futura / opcional:** cuando Gael lo decida como prioridad, con el orden **SAT → pasarela formal → logística/marketing USA**. Fuera del alcance de estos primeros 90 días.
+
+---
+
+## 1. Punto de partida (lo que hay hoy)
 
 | Área | Herramienta actual | Problema |
 |---|---|---|
-| Atención | WhatsApp + Messenger (manual) | 6 h/día de Gael |
+| Atención | WhatsApp + Messenger (manual) | ~6 h/día de Gael |
 | Pedidos | Libreta | Sin trazabilidad, se pierden prospectos |
 | Cobro | Manual, sin anticipo | Riesgo de producir sin garantía |
-| Envíos | SkydropX | Depende de Gael |
-| Diseño | Gemini + Dall·E | OK, se conserva |
+| Envíos | SkydropX | Único proceso ya automatizado |
+| Diseño | Gemini + Dall·E | OK, se conserva y se amplía |
 | Catálogo | 5 catálogos (archivos sueltos) | No hay versión digital consultable |
 
 ---
 
-## 1. Arquitectura de la solución (visión general)
+## 2. Arquitectura de la solución (con capa de orquestación)
+
+El salto de valor no es tener 6 herramientas sueltas, sino **conectarlas** con una capa de orquestación (n8n / Make) para que el pedido fluya solo.
 
 ```
-                 ┌──────────────────────────────┐
-   Cliente  ───► │  WhatsApp Business / Messenger │
-                 └───────────────┬────────────────┘
-                                 │
+                 ┌──────────────────────────────────┐
+   Cliente  ───► │  WhatsApp Business / Messenger     │
+                 └───────────────┬────────────────────┘
+                                 │ (la mayoría de chats los inicia el cliente
+                                 │  → ventana de servicio = mensajería casi gratis)
                      ┌───────────▼───────────┐
-                     │   ASISTENTE IA (bot)   │  ◄── FAQ, precios, tiempos
-                     │  responde 24/7, cotiza │      base de conocimiento
+                     │  ATENCIÓN + BOT        │  ◄── FASE A: WhatsApp App nativo
+                     │  (reglas → luego IA)   │      FASE B: API + bot (reglas/IA)
                      └───────────┬───────────┘
                                  │
-        ┌────────────────────────┼────────────────────────┐
-        ▼                        ▼                         ▼
- ┌─────────────┐       ┌──────────────────┐       ┌────────────────┐
- │  CATÁLOGO   │       │  LINK DE PAGO     │       │   MINI-CRM      │
- │  digital    │       │  (anticipo/total) │       │  (pedidos +     │
- │  con precios│       │                   │       │  seguimiento)   │
- └─────────────┘       └──────────────────┘       └────────────────┘
+                 ┌───────────────▼─────────────────┐
+                 │   CAPA 0 · ORQUESTACIÓN (n8n)     │  ◄── conecta todo
+                 └───┬───────────┬───────────┬───────┘
+                     ▼           ▼           ▼
+             ┌────────────┐ ┌──────────┐ ┌──────────────┐
+             │  CATÁLOGO  │ │  PAGO +  │ │   CRM         │
+             │ (3 niveles)│ │ anticipo │ │ (Notion/Trello)│
+             └────────────┘ └──────────┘ └──────┬───────┘
+                                                 │
+                                          ┌──────▼───────┐
+                                          │  SkydropX     │  (envío)
+                                          └──────────────┘
                                  │
                      ┌───────────▼───────────┐
                      │  Aviso a Gael solo si  │  ◄── escala a humano
-                     │  se requiere decisión  │
+                     │  se requiere decisión  │      (personalizados/objeción)
                      └────────────────────────┘
 ```
 
-**Principio de diseño:** el bot resuelve lo repetitivo (80% de los mensajes); **Gael solo interviene** en piezas personalizadas o decisiones especiales (20%).
+**Principio de diseño:** el sistema resuelve lo repetitivo (catálogo de precio fijo); **Gael solo interviene** en piezas personalizadas o decisiones especiales.
 
 ---
 
-## 2. Componente A — Asistente IA (WhatsApp + Messenger)
+## 3. Stack por capas (7 capas)
 
-### Qué hace
-- Responde **24/7** preguntas frecuentes: precios de catálogo, tiempos de producción, formas de pago, cobertura de envío.
-- **Cotiza automáticamente** los productos de precio fijo (ej. juego de 20 = $3,000).
-- Toma datos del pedido y los registra en el CRM.
-- **Escala a Gael** cuando: es pieza 100% personalizada, hay una objeción, o el cliente pide hablar con una persona.
-- Envía el **catálogo digital** y el **link de pago** cuando corresponde.
+| # | Capa | Herramienta | Beneficio |
+|---|------|-------------|-----------|
+| **0** | **Orquestación** | **n8n (autoalojado, gratis) / Make** | Conecta WhatsApp → CRM → pago → SkydropX. Convierte herramientas sueltas en un sistema. |
+| 1 | CRM simple | Notion / Trello | Reemplaza la libreta. Cada prospecto, pedido y cotización registrado y buscable. |
+| 2 | Catálogo digital | 3 niveles (ver §5) | Piezas + precios consultables y compartibles con un link. |
+| 3 | Atención + Bot | WhatsApp Business App → luego API + bot | Absorbe lo repetitivo. Arranca por reglas; IA solo si el presupuesto lo permite. |
+| 4 | Cotización + anticipo | Mercado Pago / PayPal (links) | Link de pago con 50% anticipo. Elimina cancelaciones y ordena el flujo de caja. |
+| 5 | IA para diseño | Gemini / DALL·E | Mockups rápidos para cerrar personalizados (el archivo de producción aún se vectoriza). |
+| 6 | Dashboard | Google Sheets / Looker Studio (gratis) | Pedidos, ingresos, ticket, conversión. Decisiones con datos. |
 
-### Base de conocimiento que hay que cargar (entrevista a Gael)
-- [ ] Lista de productos de precio fijo + precios (los 5 catálogos digitalizados).
-- [ ] Reglas de personalizados (qué se puede / qué no, cómo se cotiza).
-- [ ] Tiempos de producción por tipo de pieza.
-- [ ] Formas de pago y política de **anticipo** (nueva).
-- [ ] Zonas de envío, paqueterías y tiempos (SkydropX).
-- [ ] Preguntas frecuentes reales (sacar de sus chats actuales de WhatsApp).
-- [ ] Tono de marca (cómo habla Metales Infinity: cercano, ranchero, profesional).
+---
 
-### Opciones de herramienta (elegir según presupuesto)
-| Enfoque | Herramientas típicas | Cuándo conviene |
-|---|---|---|
-| **No-code / rápido** | WhatsApp Business API vía plataforma tipo constructor de flujos + capa de IA | Arranque veloz, bajo mantenimiento |
-| **IA conversacional** | Modelo LLM (asistente entrenado con su base) + conector de WhatsApp/Messenger | Respuestas más naturales, cotización flexible |
-| **Híbrido (recomendado)** | Flujos guiados para lo estructurado (menú/catálogo/pago) + IA para preguntas abiertas | Mejor equilibrio costo/experiencia |
+## 4. Atención + Bot: arrancar barato, escalar solo si conviene
 
-> **Importante:** WhatsApp Business API requiere un número y verificación del negocio. Messenger se conecta vía la página de Facebook que ya tiene. Definir esto en el kickoff.
+### FASE A — WhatsApp Business App nativo (GRATIS, desde el día 1)
+Usar las funciones que ya existen sin costo ni API:
+- **Catálogo nativo** de WhatsApp Business.
+- **Respuestas rápidas** (precios, tiempos, formas de pago).
+- **Etiquetas** (prospecto, cotizado, anticipo, en producción, enviado).
+- **Mensajes de ausencia / bienvenida.**
 
-### Reglas de escalamiento a humano (clave para que no falle)
-1. Cliente escribe "quiero hablar con alguien" / "personalizado" → notifica a Gael.
+Esto solo ya recorta varias horas al día, sin gastar un peso.
+
+### FASE B — WhatsApp Business API + bot (cuando el volumen lo justifique)
+- **Dato clave de costo (verificar vigente):** desde el 1-jul-2025 Meta cobra WhatsApp API **por mensaje**, y las **conversaciones de servicio** (las que inicia el cliente y se responden en la ventana de 24 h) son **gratuitas**, más 1,000 conversaciones gratis/mes. Como casi todos los chats de Metales Infinity los inicia el cliente, **la mensajería es prácticamente gratis**. Solo pagarían *plantillas* proactivas (recordatorios/marketing).
+- **Bot por reglas/menús primero** (casi gratis). La **IA conversacional** encarece (una plataforma con IA puede costar ~$500–$1,000 MXN/mes o más); solo activarla si el presupuesto de herramientas lo permite.
+
+### Reglas de escalamiento a humano
+1. Cliente pide "personalizado" o "hablar con alguien" → notifica a Gael.
 2. El bot no entiende tras 2 intentos → notifica a Gael.
-3. Monto alto o pedido mayorista/distribuidor → notifica a Gael.
+3. Monto alto / mayorista / distribuidor → notifica a Gael.
 
 ---
 
-## 3. Componente B — Catálogo digital
+## 5. Catálogo digital en 3 niveles (progresivo)
 
-### Qué es
-Un catálogo consultable (link único) donde el cliente ve piezas, variantes (6 tipos de abecedario/número) y **precios fijos**, y puede seleccionar lo que quiere.
-
-### Requisitos
-- [ ] Digitalizar los 5 catálogos actuales (fotos ordenadas + descripciones + precios).
-- [ ] Organizar por **nicho/uso**: ganadería (fierros), talabartería, calzado/piel, panadería, restaurante (acero inox).
-- [ ] Mostrar el **diferenciador** en cada ficha: tipo de soldadura, calidad de corte, variedad.
-- [ ] Botón directo a WhatsApp con el producto pre-cargado ("Quiero este →").
-
-### Opciones de implementación
-| Nivel | Herramienta | Nota |
+| Nivel | Herramienta | Cuándo |
 |---|---|---|
-| Mínimo viable | Catálogo de WhatsApp Business + PDF interactivo | Rápido, gratis, dentro de la app |
-| Intermedio (recomendado) | Página web catálogo (una sola página, tipo landing) | Da imagen de marca; base para futura tienda |
-| Avanzado (Fase 2/3) | Tienda en línea con carrito | Cuando ya haya volumen y formalización |
+| **1 — Inmediato** | Catálogo nativo de **WhatsApp Business** (gratis) | Semana 1 |
+| **2 — Marca** | **Microsite / landing** con precios + botón "pedir por WhatsApp" (Netlify, gratis) | ~Semana 3 |
+| **3 — Tienda** | **Shopify / Tiendanube** con carrito | Cuando haya volumen que lo justifique |
+
+En cada ficha: mostrar el **diferenciador** (soldadura de alta calidad, corte preciso, variedad de 6 tipos) y organizar por **nicho** (ganadería/fierros, talabartería, calzado-piel, panadería, restaurante-acero inox).
+
+> Para un negocio de pedido + anticipo, el flujo **catálogo → WhatsApp → link de pago** suele convertir mejor que un carrito frío al inicio. No forzar el e-commerce.
 
 ---
 
-## 4. Componente C — Pago automático + anticipo
+## 6. Cotización y pago: automático vs. asistido
 
-### Qué resuelve
-Hoy cobra manual y **sin anticipo** → produce con riesgo. Se implementa:
-- **Link de pago** que el bot envía al cerrar el pedido.
-- Política de **anticipo** (sugerido: 50% para iniciar producción, resto contra envío) para blindar la operación.
-- Confirmación automática de pago → registra en CRM y avisa a producción.
+- **Automático (precio fijo):** juegos de catálogo (ej. juego de 20 = $3,000). El sistema cotiza y manda link de pago solo.
+- **Asistido (personalizados):** el cliente manda su idea, **Gael valida factibilidad** y precio; la IA de diseño ayuda con un mockup para cerrar más rápido. **No se promete 100% automático** en personalizados.
+- **Anticipo:** política sugerida **50% para iniciar producción, 50% contra envío**.
+- **Pasarela:** Mercado Pago / PayPal por **links de cobro** (sin necesidad de tienda). Se puede arrancar con cuenta personal para el mercado nacional.
 
-### Opciones de cobro (México)
-- Pasarelas tipo **Mercado Pago / Clip / Stripe / PayPal** (links de cobro sin necesidad de tienda).
-- Para EE.UU.: PayPal / Stripe (⚠️ ligado a la **formalización fiscal** — se aborda en Fase 3).
-
-> **Nota fiscal:** el cobro formal y las facturas dependen del alta en Hacienda. En Fase 1 se puede arrancar con links de cobro simples; la formalización completa es parte de la ruta de escalamiento.
+> **Nota fiscal:** el cobro formal con facturas (CFDI) depende del alta en el SAT. NO es prerrequisito para arrancar el cobro con anticipo en el mercado nacional; sí lo es para la venta formal a EE.UU. (fase futura).
 
 ---
 
-## 5. Componente D — Mini-CRM (reemplaza la libreta)
+## 7. Mini-CRM (reemplaza la libreta)
 
-### Qué registra
-- Cada **prospecto** que escribe (aunque no compre).
-- Estado del pedido: cotizado → anticipo → en producción → enviado → entregado.
-- Datos de contacto + qué pieza le interesa.
-- **Fecha de recompra estimada** (pines cada 15 días, sellos cada 30–45) → dispara seguimiento.
+**Registra:** cada prospecto (aunque no compre), estado del pedido (cotizado → anticipo → producción → enviado → entregado), contacto, pieza de interés y **fecha estimada de recompra** (pines cada 15 días, sellos cada 30–45).
 
-### Qué desbloquea
-- Saber **cuántos cotizaron y no compraron** (hoy invisible) → recuperar ventas perdidas.
-- Base para la **máquina de recompra** de la Fase 3.
+**Desbloquea:** saber cuántos cotizaron y no compraron (hoy invisible) y la **máquina de recompra**.
 
-### Opciones
-| Nivel | Herramienta |
-|---|---|
-| Mínimo | Hoja de cálculo estructurada (Google Sheets) conectada al bot |
-| Recomendado | CRM ligero (tipo Trello/Notion/HubSpot free) o CRM del propio constructor de WhatsApp |
+**Herramienta:** Notion o Trello (o CRM del propio constructor de WhatsApp). Conectado vía la capa de orquestación.
 
 ---
 
-## 6. Plan de implementación (4 semanas)
+## 8. Plan de implementación (semanas)
 
 | Semana | Entregable | Involucra a Gael |
 |---|---|---|
-| **1** | Kickoff + digitalizar catálogos + extraer FAQ de chats reales + definir política de anticipo | Entrevista 1–2 h |
-| **2** | Construir base de conocimiento + configurar bot (flujos + IA) + conectar WhatsApp/Messenger | Validar respuestas |
-| **3** | Catálogo digital + link de pago + CRM conectados; pruebas internas | Revisión 30 min |
-| **4** | Piloto en vivo (bot atiende con supervisión) + ajustes + capacitación a Gael/familiar | Capacitación 1 h |
+| **1** | WhatsApp Business App nativo + digitalizar catálogos + FAQ real + CRM (Notion) + definir % anticipo | Entrevista 1–2 h |
+| **2** | Microsite/catálogo nivel 2 + link de pago (Mercado Pago) + plantillas de marca | Validar contenido |
+| **3** | Capa de orquestación (n8n): WhatsApp → CRM → pago → SkydropX + dashboard | Revisión 30 min |
+| **4** | Bot por reglas + piloto en vivo (supervisado) + máquina de recompra + capacitación | Capacitación 1 h |
+
+> El chatbot con IA y la tienda con carrito (nivel 3) se evalúan **después**, según volumen y presupuesto. El SAT avanza en paralelo, sin bloquear nada de lo anterior.
 
 ---
 
-## 7. Cómo se mide el éxito (KPIs de la fase)
+## 9. KPIs de la fase
 
 | KPI | Antes | Meta post-Fase 1 |
 |---|---|---|
 | Horas/día de Gael en chat | 6 h | ≤ 2 h |
-| % mensajes resueltos por el bot | 0% | ≥ 70% |
+| % mensajes resueltos sin Gael | 0% | ≥ 60–70% |
 | Prospectos registrados | 0 (libreta) | 100% en CRM |
 | Pedidos con anticipo | 0% | ≥ 80% |
-| Tiempo de primera respuesta | Variable | Inmediato (24/7) |
+| Orquestación funcionando | No | Pedido fluye WhatsApp→CRM→pago→envío |
 
 ---
 
-## 8. Riesgos y cómo se manejan
+## 10. Riesgos y mitigación
 
 | Riesgo | Mitigación |
 |---|---|
-| Bot responde mal y molesta al cliente | Piloto supervisado semana 4 + reglas de escalamiento claras |
-| Gael no confía y quiere responder todo | Coaching de mentalidad (Fase 0) + mostrarle métricas de tiempo ahorrado |
-| Verificación de WhatsApp API tarda | Arrancar en paralelo con Messenger + catálogo mientras se aprueba |
-| Tema fiscal para cobros/EE.UU. | Cobro simple en Fase 1; formalización en Fase 3 con contador aliado |
+| Bot responde mal | Empezar por reglas + piloto supervisado + escalamiento claro |
+| Gael no confía y quiere responder todo | Coaching (mentalidad) + mostrar métricas de tiempo ahorrado |
+| Costo del chatbot IA sube el presupuesto | Arrancar sin IA (reglas); activar IA solo si cabe |
+| Verificación de WhatsApp API tarda | Arrancar con App nativa + Messenger + catálogo mientras tanto |
 
 ---
 
-## 9. Lo que necesito de Gael para arrancar
+## 11. Lo que necesito de Gael para arrancar
 - [ ] Acceso a la página de Facebook/Messenger.
 - [ ] Número para WhatsApp Business.
 - [ ] Los 5 catálogos (fotos + precios).
-- [ ] Export/captura de conversaciones frecuentes (para FAQ real).
+- [ ] Capturas de conversaciones frecuentes (para el FAQ real).
 - [ ] Definir % de anticipo y formas de pago aceptadas.
 - [ ] 3–4 horas de su tiempo repartidas en el mes.
 
-> Con esto, en **30 días** Metales Infinity tiene su primer sistema de ventas que trabaja solo.
+> Con esto, en **~30 días** Metales Infinity tiene su primer sistema de ventas que trabaja por él —con orden, automatización y mejor relación con sus clientes—, sin depender de trámites fiscales ni de la expansión a EE.UU.
